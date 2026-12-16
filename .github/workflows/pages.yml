@@ -1,0 +1,71 @@
+name: Deploy GetABook site from pages branch
+
+on:
+  push:
+    branches:
+      - pages
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "gh-pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pages branch
+        uses: actions/checkout@v4
+        with:
+          ref: pages
+          path: site-repo
+
+      - name: Sync version and supported sites from main manifest.json
+        run: |
+          git clone --depth=1 --branch main https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git main-repo
+          node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync("./main-repo/manifest.json", "utf8"));
+            let html = fs.readFileSync("./site-repo/index.html", "utf8");
+
+            // 1. Версия в бейдже и заголовке списка сайтов
+            html = html.replace(
+              /(<span class="badge">)v[^<]*(<\/span>)/,
+              `$1v${manifest.version}$2`
+            );
+            html = html.replace(
+              /(Поддерживаемые площадки \(актуально для )v[^)]*(\))/,
+              `$1v${manifest.version}$2`
+            );
+
+            // 2. Список сайтов из host_permissions
+            const rawHosts = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
+            const domains = [...new Set(
+              rawHosts
+                .map((pattern) => pattern.replace(/^\*:\/\//, "").replace(/\/\*$/, "").replace(/^www\./, ""))
+                .filter(Boolean)
+            )];
+
+            const tagsHtml = domains
+              .map((host) => `          <span class="site-tag">${host}</span>`)
+              .join("\n");
+
+            html = html.replace(
+              /(<!-- SITES_LIST -->)[\s\S]*?(<!-- \/SITES_LIST -->)/,
+              `$1\n${tagsHtml}\n        $2`
+            );
+
+            fs.writeFileSync("./site-repo/index.html", html, "utf8");
+          '
+
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site-repo
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: "chore(pages): deploy site [skip ci]"
