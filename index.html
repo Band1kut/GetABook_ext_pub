@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GetABook — скачивание аудиокниг в браузерах Chromium</title>
+  <meta name="description" content="Расширение для Chrome, Edge и YandexBrowser, добавляющее кнопку скачивания аудиокниг, обложки и описания прямо на страницу книги." />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --bg-card: #161920;
+      --bg-card-hover: #1c2029;
+      --border: #262b36;
+      --text: #e6e8ee;
+      --text-muted: #9aa1b2;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.12);
+      --radius: 12px;
+      --max-w: 1020px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 17, 21, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 44px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-browsers {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .browser-pill {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    h1 {
+      font-size: 2.45rem;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 24px;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background 0.15s, border-color 0.15s;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111318;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #111318;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      color: var(--text);
+    }
+
+    .notice {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .screenshots {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .screenshots img {
+      max-height: 360px;
+      width: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      background: var(--bg-card);
+    }
+
+    /* Sections */
+    section {
+      padding: 44px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      margin-bottom: 26px;
+      font-size: 0.96rem;
+    }
+
+    /* Features Grid */
+    .grid-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Supported Sites */
+    .sites-box {
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .sites-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sites-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .site-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Quick Start */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .step-list {
+      list-style: none;
+      counter-reset: step;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-list li {
+      position: relative;
+      padding-left: 36px;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+
+    .step-list li strong {
+      color: var(--text);
+    }
+
+    .step-list li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .copy-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .copy-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .copy-chip:hover {
+      border-color: var(--accent);
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      color: var(--accent);
+      font-size: 1.25rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p {
+      margin-top: 12px;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 44px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 36px;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span>GetABook</span>
+        <span class="badge">v1.4.1</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Возможности</a>
+        <a href="#quickstart">Быстрый старт</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Band1kut/GetABook_ext_pub" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero" style="border-top: none;">
+      <div>
+        <div class="hero-browsers">
+          <span class="browser-pill">Chrome</span>
+          <span class="browser-pill">Edge</span>
+          <span class="browser-pill">YandexBrowser</span>
+          <span class="browser-pill">Manifest V3</span>
+        </div>
+        <h1>Удобное сохранение аудиокниг в один клик</h1>
+        <p class="hero-desc">
+          Расширение для браузеров на базе Chromium: ищет книги по выбранным площадкам и добавляет кнопку загрузки глав, обложки и описания прямо на страницу книги.
+        </p>
+        <div class="cta-group">
+          <a class="btn btn-primary" href="https://github.com/Band1kut/GetABook_ext_pub/releases/latest" target="_blank" rel="noopener">
+            Скачать последний релиз
+          </a>
+          <a class="btn btn-secondary" href="#quickstart">
+            Инструкция по установке
+          </a>
+        </div>
+        <div class="notice">
+          Расширение не хранит и не распространяет контент, не собирает пользовательские данные и работает только с аудиофайлами, уже доступными при прослушивании на странице.
+        </div>
+      </div>
+
+      <div class="screenshots">
+        <img src="https://github.com/user-attachments/assets/a585ffb5-d183-47df-804f-0e1605a4afce" alt="Окно поиска GetABook" loading="lazy" />
+        <img src="https://github.com/user-attachments/assets/2920f6f3-ece7-4c60-a79d-0a6fea3d0f5e" alt="Кнопка скачивания на странице книги" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <h2>Возможности</h2>
+      <p class="section-sub">Ничего лишнего — только инструменты для быстрого поиска и аккуратного сохранения локальной копии.</p>
+
+      <div class="grid-features">
+        <div class="card">
+          <h3>Поиск по площадкам</h3>
+          <p>Всплывающее окно расширения позволяет искать книгу через Яндекс или Google сразу по отмеченным вами сайтам.</p>
+        </div>
+        <div class="card">
+          <h3>Кнопка прямо у обложки</h3>
+          <p>На странице книги автоматически встраивается кнопка «Скачать книгу» — не нужно лезть в DevTools или сторонние грабберы.</p>
+        </div>
+        <div class="card">
+          <h3>Докачка и пропуск файлов</h3>
+          <p>Если загрузка прервалась, повторный запуск проверит уже скачанные главы и загрузит только недостающие.</p>
+        </div>
+        <div class="card">
+          <h3>Контроль процесса</h3>
+          <p>Текущий прогресс отображается прямо на кнопке, а загрузку можно остановить в любой момент.</p>
+        </div>
+        <div class="card">
+          <h3>Обложка и аннотация</h3>
+          <p>Вместе с аудиофайлами в папку книги автоматически сохраняются её обложка и текстовое описание.</p>
+        </div>
+        <div class="card">
+          <h3>Локальная работа</h3>
+          <p>Вся обработка потоков (включая HLS через <code>mux.js</code>) выполняется локально в вашем браузере без промежуточных серверов.</p>
+        </div>
+      </div>
+
+      <div class="sites-box">
+        <div class="sites-header">
+          <strong>Скачать аудиокниги ножно с сайтов:</strong>
+          <span style="font-size: 0.84rem; color: var(--text-muted);">Полный список всегда доступен в окне поиска и <code>manifest.json</code></span>
+        </div>
+        <div class="sites-list">
+<!-- SITES_LIST -->
+<!-- /SITES_LIST -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart">
+      <h2>Быстрый старт</h2>
+      <p class="section-sub">Установка занимает меньше минуты и не требует сборки.</p>
+
+      <div class="steps-grid">
+        <div class="card">
+          <h3 style="margin-bottom: 14px;">1. Установка в браузер</h3>
+          <ol class="step-list">
+            <li>
+              Скачайте архив из раздела <a href="https://github.com/Band1kut/GetABook_ext_pub/releases/latest" target="_blank" rel="noopener">Releases</a> и распакуйте его в постоянную папку (не удаляйте её после установки).
+            </li>
+            <li>
+              Откройте страницу расширений (нажмите, чтобы скопировать адрес):
+              <div class="copy-row">
+                <button type="button" class="copy-chip" data-copy="chrome://extensions/">chrome://extensions/</button>
+                <button type="button" class="copy-chip" data-copy="edge://extensions/">edge://extensions/</button>
+                <button type="button" class="copy-chip" data-copy="browser://extensions/">browser://extensions/</button>
+              </div>
+            </li>
+            <li>
+              Включите переключатель <strong>«Режим разработчика»</strong> (обычно в правом верхнем углу или слева внизу).
+            </li>
+            <li>
+              Нажмите <strong>«Загрузить распакованное расширение»</strong> и укажите распакованную папку с <code>manifest.json</code>.
+            </li>
+            <li>
+              Закрепите иконку <strong>GetABook</strong> на панели инструментов браузера.
+            </li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 14px;">2. Как пользоваться</h3>
+          <ol class="step-list">
+            <li>
+              Нажмите на иконку расширения на панели инструментов, чтобы открыть окно поиска.
+            </li>
+            <li>
+              Введите название книги или автора и выберите поисковик — <strong>Яндекс</strong> или <strong>Google</strong>.
+            </li>
+            <li>
+              При необходимости отметьте нужные площадки в разделе <strong>«Настройка сайтов»</strong>.
+            </li>
+            <li>
+              Откройте страницу книги на одном из поддерживаемых сайтов — рядом с обложкой появится кнопка <strong>«Скачать книгу»</strong>.
+            </li>
+            <li>
+              Нажмите кнопку и дождитесь завершения загрузки. Файлы появятся в стандартной папке загрузок браузера.
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <h2>Частые вопросы (FAQ)</h2>
+      <p class="section-sub">Ответы на популярные вопросы по установке и работе расширения.</p>
+
+      <div class="faq-list">
+        <details>
+          <summary>Какие браузеры поддерживаются?</summary>
+          <p>Любые актуальные десктопные браузеры на движке Chromium с поддержкой Manifest V3: Google Chrome, Microsoft Edge, YandexBrowser, Brave, Vivaldi и другие.</p>
+        </details>
+
+        <details>
+          <summary>Почему нужно включать «Режим разработчика» при установке?</summary>
+          <p>Расширение публикуется напрямую через GitHub Releases в виде исходного пакета, а не через магазин приложений. Режим разработчика — стандартный механизм Chromium для локальной установки распакованных расширений.</p>
+        </details>
+
+        <details>
+          <summary>Что произойдёт, если закрыть вкладку или прервать загрузку?</summary>
+          <p>При повторном нажатии на кнопку скачивания на той же странице расширение проверит уже сохранённые в папку файлы, пропустит их и докачает только оставшиеся части.</p>
+        </details>
+
+        <details>
+          <summary>Обходит ли расширение платные подписки, авторизацию или защиту?</summary>
+          <p>Нет. GetABook автоматизирует сохранение только тех аудиопотоков, которые уже свободно доступны вашему браузеру на открытой странице. Если книга доступна только по подписке или по фрагменту, скачается только доступная часть.</p>
+        </details>
+
+        <details>
+          <summary>Кнопка скачивания не появилась на поддерживаемом сайте. Что делать?</summary>
+          <p>Попробуйте обновить страницу (F5) или запустить воспроизведение плеера на пару секунд — некоторым сайтам нужно инициализировать поток. Если проблема повторяется, напишите в <a href="https://github.com/Band1kut/GetABook_ext_pub/issues" target="_blank" rel="noopener">GitHub Issues</a> или в <a href="https://t.me/GetAudioBook_Support/18" target="_blank" rel="noopener">группу поддержки в Telegram</a>, приложив ссылку на страницу.</p>
+        </details>
+
+        <details>
+          <summary>Как обновить расширение до новой версии?</summary>
+          <p>Скачайте свежий архив из Releases, распакуйте его с заменой файлов в ту же папку (или в новую) и нажмите кнопку обновления (круговая стрелка) на карточке расширения на странице <code>extensions</code>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div style="max-width: 620px;">
+        <p style="margin-bottom: 8px;">
+          <strong>Лицензии:</strong> код GetABook распространяется под лицензией <strong>MIT</strong>. Используемая библиотека <code>mux.js</code> (videojs/mux.js) распространяется под <strong>Apache License 2.0</strong>.
+        </p>
+        <p>
+          <strong>Отказ от ответственности:</strong> расширение предоставляется «как есть», без гарантий. Пользователь самостоятельно несёт ответственность за соблюдение авторских прав и правил использования сайтов.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Band1kut/GetABook_ext_pub" target="_blank" rel="noopener">Репозиторий</a>
+        <a href="https://github.com/Band1kut/GetABook_ext_pub/releases" target="_blank" rel="noopener">Релизы</a>
+        <a href="https://github.com/Band1kut/GetABook_ext_pub/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://t.me/GetAudioBook_Support/18" target="_blank" rel="noopener">Telegram-поддержка</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-chip').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy');
+        try {
+          await navigator.clipboard.writeText(text);
+          const original = btn.textContent;
+          btn.textContent = 'Скопировано: ' + text;
+          setTimeout(() => {
+            btn.textContent = original;
+          }, 1400);
+        } catch {
+          // Fallback if clipboard API is blocked
+        }
+      });
+    });
+  </script>
+</body>
+</html>
