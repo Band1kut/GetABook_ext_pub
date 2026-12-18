@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout pages branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: pages
 
@@ -30,7 +30,6 @@ jobs:
             const manifest = JSON.parse(fs.readFileSync("./master-repo/manifest.json", "utf8"));
             let html = fs.readFileSync("./index.html", "utf8");
 
-            // 1. Версия в бейдже и заголовке списка сайтов
             html = html.replace(
               /(<span class="badge">)v[^<]*(<\/span>)/,
               `$1v${manifest.version}$2`
@@ -40,7 +39,6 @@ jobs:
               `$1v${manifest.version}$2`
             );
 
-            // 2. Список сайтов из host_permissions
             const rawHosts = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
             const domains = [...new Set(
               rawHosts
@@ -62,11 +60,12 @@ jobs:
           rm -rf master-repo
 
       - name: Publish to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: .
-          publish_branch: gh-pages
-          exclude_assets: ".github"
-          force_orphan: true
-          commit_message: "chore(pages): deploy site [skip ci]"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages-deploy
+          git rm -rf --cached .github
+          rm -rf .github
+          git add index.html
+          git commit -m "chore(pages): deploy site [skip ci]"
+          git push -f origin gh-pages-deploy:gh-pages
