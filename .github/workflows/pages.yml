@@ -30,21 +30,23 @@ jobs:
             const manifest = JSON.parse(fs.readFileSync("./master-repo/manifest.json", "utf8"));
             let html = fs.readFileSync("./index.html", "utf8");
 
+            // 1. Подставляем версию из manifest.json во все элементы с классом js-version
             html = html.replace(
-              /(<span class="badge">)v[^<]*(<\/span>)/,
-              `$1v${manifest.version}$2`
-            );
-            html = html.replace(
-              /(Поддерживаемые площадки \(актуально для )v[^)]*(\))/,
-              `$1v${manifest.version}$2`
+              /(class="[^"]*js-version[^"]*"[^>]*>)[^<]*/g,
+              `$1v${manifest.version}`
             );
 
+            // 2. Извлекаем корневые домены без сабдоменов (m., pda., www. и т.д.)
             const rawHosts = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
             const domains = [...new Set(
               rawHosts
-                .map((pattern) => pattern.replace(/^\*:\/\//, "").replace(/\/\*$/, "").replace(/^www\./, ""))
+                .map((pattern) => pattern.replace(/^\*:\/\//, "").replace(/\/\*$/, "").trim())
                 .filter(Boolean)
-            )];
+                .map((host) => {
+                  const parts = host.split(".");
+                  return parts.length > 2 ? parts.slice(-2).join(".") : host;
+                })
+            )].sort();
 
             const tagsHtml = domains
               .map((host) => `          <span class="site-tag">${host}</span>`)
@@ -66,6 +68,6 @@ jobs:
           git checkout --orphan gh-pages-deploy
           git rm -rf --cached .github
           rm -rf .github
-          git add index.html
+          git add index.html assets
           git commit -m "chore(pages): deploy site [skip ci]"
           git push -f origin gh-pages-deploy:gh-pages
