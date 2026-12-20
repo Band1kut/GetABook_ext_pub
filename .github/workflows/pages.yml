@@ -35,6 +35,11 @@ jobs:
               /(class="[^"]*js-version[^"]*"[^>]*>)[^<]*/g,
               `$1v${manifest.version}`
             );
+            // 1b. Версия в JSON-LD (SoftwareApplication)
+            html = html.replace(
+              /("softwareVersion"\s*:\s*")[^"]*(")/,
+              `$1${manifest.version}$2`
+            );
 
             // 2. Извлекаем корневые домены без сабдоменов (m., pda., www. и т.д.)
             const rawHosts = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
