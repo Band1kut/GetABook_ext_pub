@@ -68,6 +68,6 @@ jobs:
           git checkout --orphan gh-pages-deploy
           git rm -rf --cached .github
           rm -rf .github
-          git add index.html assets
+          git add index.html assets robots.txt sitemap.xml
           git commit -m "chore(pages): deploy site [skip ci]"
           git push -f origin gh-pages-deploy:gh-pages
