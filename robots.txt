@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://band1kut.github.io/GetABook_ext_pub/sitemap.xml
