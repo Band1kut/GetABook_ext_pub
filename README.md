@@ -55,4 +55,9 @@
 
 - Баг-репорты и предложения: через [Issues](https://github.com/Band1kut/GetABook_ext_pub/issues) или группа поддержки в [Telegram](https://t.me/GetAudioBook_Support/18).
 
+
+## Страница расширения
+
+https://band1kut.github.io/GetABook_ext_pub/
+
 ---
